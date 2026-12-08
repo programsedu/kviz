@@ -1068,7 +1068,7 @@ function hostResumed(){const s=H.resume;H.resume=null;
  H.i=['question','ready'].includes(s.state)?s.i-1:s.i;H.state='resume';hostSave();
  view(`<div class="host">${hbar()}<div class="center"><div class="emo">🔄</div><h1>${esc(t('resumedTitle'))}</h1><p>${esc(t('resumedNote'))}</p><div class="pin">${H.pin.slice(0,3)} ${H.pin.slice(3)}</div><div class="count" id="h-rc"></div><div class="names" id="h-rn"></div><button class="btn primary big" id="h-next">${esc(t('next'))} ▶</button></div></div>`);
  bindHbar();$('#h-next').onclick=()=>{if(H.i>=0&&H.i<H.quiz.qs.length&&isScored(H.quiz.qs[H.i])&&H.i<H.quiz.qs.length-1)renderBoard();else hostNext();};renderResumeNames();
- broadcast({t:'wait'});}
+ broadcast({t:'rejoin'});}
 function renderResumeNames(){const el=$('#h-rn');if(!el)return;const ps=[...H.players.values()];
  el.innerHTML=ps.map(p=>`<span class="nm ${p.online?'':'off'}">${esc(p.name)}</span>`).join('');$('#h-rc').textContent='👥 '+t('connectedN',{c:ps.filter(p=>p.online).length,n:ps.length});}
 /* ---- povratak pod istim imenom (novi uređaj/pregledač) ---- */
@@ -1105,7 +1105,7 @@ function hostMsg(cid,m){
  if(!m||typeof m!=='object')return;
  if(m.t==='join'){hostJoin(cid,String(m.pid||cid).slice(0,40),m.name,false);
  }else if(m.t==='ans'){
-  const pid=H.cidToPid.get(cid);const p=pid&&H.players.get(pid);if(!p||H.players.get(pid).cid!==cid)return;
+  const pid=H.cidToPid.get(cid);const p=pid&&H.players.get(pid);if(!p||H.players.get(pid).cid!==cid){H.net.send(cid,{t:'rejoin'});return;}
   if(H.state!=='question'||m.i!==H.i||H.answers.has(pid))return;
   let av=sanitize(m.v);if(typeof av==='string'&&['type','cloud','open'].includes(H.cur.type)&&isBad(av))av='***';
   H.answers.set(pid,{v:av,ms:Date.now()-H.qStart});
@@ -1298,6 +1298,7 @@ function playerMsg(m){
  if(!m||typeof m!=='object')return;
  if(typeof m.sq==='number'){if(m.t==='hb'){if(P.welcomed&&m.sq>P.sq)P.net.send({t:'join',name:P.name,pid:P.pid});return;}if(m.t==='welcome')P.sq=m.sq;else P.sq=Math.max(P.sq,m.sq);}
  switch(m.t){
+ case 'rejoin':if(P.welcomed)P.net.send({t:'join',name:P.name,pid:P.pid});break;
  case 'pending':clearTimeout(P.to);P.state='pending';plCenter(`<div class="emo">⏳</div><h2>${esc(t('waitTeacher'))}</h2><div class="spinner"></div>`);break;
  case 'adopt':if(m.pid){P.pid=String(m.pid);P.answeredI=undefined;P.lastAns=null;pidSave();}break;
  case 'welcome':{clearTimeout(P.to);const first=!P.welcomed;P.welcomed=true;P.name=m.name;P.score=m.score||0;pidSave();
